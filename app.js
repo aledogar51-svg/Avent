@@ -185,7 +185,10 @@ const Avent = (() => {
         if (j.ok){
           const memo=lire(K_CADENAS,{}); memo[n]=combi; ecrire(K_CADENAS,memo);
           msg.textContent=''; zone.querySelector('.cad').classList.add('ouvert');
-          setTimeout(()=>{ afficherCase(zone, n, j.case); confettis(); }, 1500);
+          setTimeout(async ()=>{
+            await compteARebours(10, 'Ton trésor se dévoile dans…', () => afficherCase(zone, n, j.case));
+            confettis(); vibrer([60,80,60,80,120]);
+          }, 1500);
         } else {
           ok.disabled=false;
           msg.textContent = j.erreur==='essais' ? 'Trop d\'essais… fais une pause et réessaie dans 10 minutes ⏳' : 'Mauvaise combinaison… cherche encore 🔍';
@@ -292,6 +295,30 @@ const Avent = (() => {
       scene.innerHTML='';
       await finale();
     }catch(e){ if(e!=='passe') throw e; }
+  }
+
+  // ---------- Écran noir + compte à rebours (utilisé après le cadenas) ----------
+  async function compteARebours(depart, texte, avantFin){
+    const o=document.createElement('div'); o.className='cine';
+    o.innerHTML=`<button type="button" class="cine-passer">Passer ›</button><div class="cine-scene"><div class="cine-mission"></div><div class="cine-rebours"></div></div>`;
+    document.body.appendChild(o); requestAnimationFrame(()=>o.classList.add('on'));
+    let passe=false; o.querySelector('.cine-passer').onclick=()=>{ passe=true; };
+    const att = async ms => { const fin=Date.now()+ms; while(Date.now()<fin && !passe) await dormir(40); };
+    const titre=o.querySelector('.cine-mission'), zoneNum=o.querySelector('.cine-rebours');
+    await att(800);
+    for(const ch of texte){ if(passe) break; titre.textContent+=ch; await dormir(55); }
+    titre.textContent=texte;
+    await att(700);
+    for(let k=depart; k>=1 && !passe; k--){
+      zoneNum.innerHTML=''; const el=document.createElement('div');
+      el.className='cine-num' + (k<=3 ? ' fort' : ''); el.textContent=k; zoneNum.appendChild(el);
+      vibrer(k<=3 ? 120 : 40);
+      await att(1000);
+    }
+    avantFin && avantFin();                     // on prépare la case derrière l'écran noir
+    o.querySelector('.cine-passer').remove();
+    o.classList.add('fin'); o.classList.remove('on');
+    await dormir(1200); o.remove();
   }
 
   // ---------- Fenêtre ----------
@@ -457,6 +484,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cine-compteur{font:800 62px system-ui,sans-serif;text-shadow:0 0 24px rgba(243,200,107,.6)}
 .cine-compteur small{font-size:28px;color:#f3c86b;margin-left:6px}
 .cine-num{font:800 150px system-ui,sans-serif;color:#f3c86b;animation:cine-coeur .95s ease-out forwards}
+.cine.fin{transition:opacity 1.2s}
+.cine-rebours{height:190px;display:flex;align-items:center;justify-content:center;margin-top:10px}
+.cine-num.fort{color:#ff5a5a;text-shadow:0 0 30px rgba(255,90,90,.7)}
 @keyframes cine-coeur{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.15);opacity:1}55%{transform:scale(.95)}75%{transform:scale(1.05)}100%{transform:scale(1.5);opacity:0}}
 .cine-final{animation:cine-in .5s}
 @keyframes cine-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
