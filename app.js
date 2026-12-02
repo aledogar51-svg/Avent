@@ -370,7 +370,11 @@ const Avent = (() => {
       charger().then(()=>{
         const c2 = donnees && donnees.cases[n];
         if (c2 && !c2.attente) tenter(n, siOk);
-        else toast(`Patience… cette case s'ouvre ce soir à ${ca.heure} 🌙`);
+        else if (c2 && c2.verrou){
+          toast('Ton lutin prépare encore cette surprise… 🎄');
+          try{ fetch(`${SCRIPT_URL}?code=${encodeURIComponent(code)}&action=tentative&n=${n}`).catch(()=>{}); }catch(e){}
+        }
+        else toast(`Patience… cette case s'ouvre ce soir à ${(c2||ca).heure} 🌙`);
       });
       return false;
     }
